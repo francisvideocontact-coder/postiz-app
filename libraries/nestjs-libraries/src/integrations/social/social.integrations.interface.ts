@@ -176,6 +176,23 @@ export type FetchPageInformationResult = {
   username: string;
 };
 
+// Studio Caillou: the post a provider reads to decide on a follow-up post, and
+// the follow-up it asks for (see SocialProvider.followUpPost).
+export interface FollowUpSource {
+  id: string;
+  parentPostId?: string | null;
+  settings: any;
+  media: Array<{ id?: string; path?: string; [key: string]: any }>;
+}
+
+export interface FollowUpPost {
+  // derived from the post id: the caller creates the follow-up only when no
+  // post carries this id yet, so a second run never publishes it twice
+  id: string;
+  settings: Record<string, any>;
+  media: Array<{ id?: string; path: string }>;
+}
+
 export interface SocialProvider
   extends IAuthenticator,
     ISocialMediaIntegration {
@@ -206,6 +223,11 @@ export interface SocialProvider
     pendingData: any,
     integration: Integration
   ): Promise<PendingCheckResponse>;
+  // Studio Caillou: once a post is confirmed live, a provider can ask for one
+  // more post of the same channel (Instagram: "also publish as a story").
+  // The returned id must be derived from the post id, the caller creates the
+  // follow-up only when no post carries it yet.
+  followUpPost?(post: FollowUpSource): FollowUpPost | undefined;
   isWeb3?: boolean;
   isChromeExtension?: boolean;
   extensionCookies?: { name: string; domain: string }[];

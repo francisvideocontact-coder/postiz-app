@@ -149,6 +149,33 @@ export class PostActivity {
   @ActivityMethod()
   async updatePost(id: string, postId: string, releaseURL: string) {
     await this._postService.updatePost(id, postId, releaseURL);
+
+    // Studio Caillou: the post is live and marked as published. Its follow-up
+    // (Instagram "also publish as a story") is best-effort: throwing here
+    // would make the workflow report a live post as unconfirmed.
+    try {
+      const followUp = await this._postService.createFollowUpPost(id);
+      if (followUp.status === 'failed') {
+        console.log(
+          `[caillou] follow-up post of ${id} failed: ${followUp.error}`
+        );
+        if (followUp.organizationId) {
+          await this._notificationService.inAppNotification(
+            followUp.organizationId,
+            `The follow-up of your post could not be created on ${followUp.provider}`,
+            `Your post is published, but its follow-up (story) could not be created: ${followUp.error}`,
+            true,
+            false,
+            'fail'
+          );
+        }
+      } else if (followUp.status === 'created') {
+        console.log(`[caillou] follow-up post ${followUp.id} created for ${id}`);
+      }
+    } catch (err) {
+      // never rethrown: the post is live
+      console.log(`[caillou] follow-up post of ${id} failed`, err);
+    }
   }
 
   @ActivityMethod()

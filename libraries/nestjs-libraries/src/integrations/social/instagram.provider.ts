@@ -1,6 +1,7 @@
 import {
   AnalyticsData,
   AuthTokenDetails,
+  FollowUpSource,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
@@ -21,6 +22,7 @@ import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorato
 import { META_GRAPH_API_VERSION } from '@gitroom/nestjs-libraries/integrations/social/facebook.provider';
 import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
+import { instagramStoryFollowUp } from '@gitroom/nestjs-libraries/integrations/social/instagram.story';
 
 @Rules(
   "Instagram should have at least one attachment, if it's a story, it can have only one picture"
@@ -1007,6 +1009,12 @@ export class InstagramProvider
         integration
       ),
     };
+  }
+
+  // Studio Caillou: "also publish as a story", asked once the post is live
+  // (see instagram.story.ts and PostsService.createFollowUpPost).
+  followUpPost(post: FollowUpSource) {
+    return instagramStoryFollowUp(post);
   }
 
   // Old blocking behavior, kept for workflow versions before v1.0.6 that don't

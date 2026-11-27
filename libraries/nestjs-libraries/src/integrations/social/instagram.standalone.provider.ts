@@ -210,6 +210,11 @@ export class InstagramStandaloneProvider
     );
   }
 
+  // Studio Caillou: same "also publish as a story" as the Facebook Login provider
+  followUpPost(post: Parameters<typeof instagramProvider.followUpPost>[0]) {
+    return instagramProvider.followUpPost(post);
+  }
+
   // the graph domain travels inside pendingData, so these are pure delegations
   override async checkPostStatus(
     accessToken: string,

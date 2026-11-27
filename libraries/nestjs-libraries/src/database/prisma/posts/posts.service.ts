@@ -85,6 +85,89 @@ export class PostsService {
     return this._postRepository.updatePost(id, postId, releaseURL);
   }
 
+  // Studio Caillou: once a post is confirmed live, its provider can ask for
+  // one more post of the same channel, published right away (Instagram: "also
+  // publish as a story"). Never throws: the caller has just marked a live post
+  // as published, an error here must not be read as a failed publish.
+  async createFollowUpPost(id: string): Promise<{
+    status: 'none' | 'exists' | 'created' | 'failed';
+    id?: string;
+    organizationId?: string;
+    provider?: string;
+    error?: string;
+  }> {
+    let orgId: string | undefined;
+    let providerIdentifier: string | undefined;
+    try {
+      const post = await this._postRepository.getPostById(id);
+      if (!post || post.deletedAt || !post.integration) {
+        return { status: 'none' };
+      }
+
+      orgId = post.organizationId;
+      providerIdentifier = post.integration.providerIdentifier;
+
+      const provider =
+        this._integrationManager.getSocialIntegration(providerIdentifier);
+      const followUp = provider?.followUpPost?.({
+        id: post.id,
+        parentPostId: post.parentPostId,
+        settings: JSON.parse(post.settings || '{}'),
+        media: JSON.parse(post.image || '[]'),
+      });
+
+      if (!followUp?.id || !followUp.media?.length) {
+        return { status: 'none' };
+      }
+
+      // already created by a previous run (even deleted since): creating it
+      // again would restart its workflow and could publish it twice
+      if (await this._postRepository.getPostById(followUp.id)) {
+        return { status: 'exists', id: followUp.id };
+      }
+
+      await this.createPost(
+        post.organizationId,
+        {
+          type: 'now',
+          shortLink: false,
+          date: dayjs().format('YYYY-MM-DDTHH:mm:00'),
+          tags: [],
+          posts: [
+            {
+              integration: { id: post.integrationId },
+              value: [
+                {
+                  id: followUp.id,
+                  content: '',
+                  delay: 0,
+                  image: followUp.media.map((media) => ({
+                    id: media.id || makeId(10),
+                    path: media.path,
+                  })),
+                },
+              ],
+              settings: {
+                ...followUp.settings,
+                __type: providerIdentifier,
+              },
+            },
+          ],
+        } as unknown as CreatePostDto,
+        post.creationMethod
+      );
+
+      return { status: 'created', id: followUp.id };
+    } catch (err: any) {
+      return {
+        status: 'failed',
+        organizationId: orgId,
+        provider: providerIdentifier,
+        error: err?.message || String(err),
+      };
+    }
+  }
+
   async getMissingContent(
     orgId: string,
     postId: string,

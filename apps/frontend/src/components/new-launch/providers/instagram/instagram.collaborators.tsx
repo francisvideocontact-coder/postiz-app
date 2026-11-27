@@ -85,6 +85,18 @@ const InstagramCollaborators: FC<{
 
       {postCurrentType === 'post' && (
         <div className="mt-[18px] flex flex-col gap-[18px]">
+          {!isTrialReel && (
+            <Checkbox
+              {...register('also_story', {
+                value: false,
+              })}
+              label={t(
+                'also_story',
+                'Also publish as a Story (first media, as soon as the post is live)'
+              )}
+            />
+          )}
+
           <Checkbox
             {...register('is_trial_reel', {
               value: false,
