@@ -70,15 +70,6 @@ export class InstagramDto {
   })
   also_story?: boolean;
 
-  // Studio Caillou: a reel over 60 s or 100 MB is refused as a story by
-  // Instagram, the publish skill then uploads a cut story version
-  @IsOptional()
-  @JSONSchema({
-    description:
-      'Optional uploaded media ({ id, path }) used for the story of also_story instead of the first media of the post, for a reel longer than 60 seconds or heavier than 100 MB.',
-  })
-  story_media?: { id?: string; path: string };
-
   @Type(() => Collaborators)
   @ValidateNested({ each: true })
   @IsArray()

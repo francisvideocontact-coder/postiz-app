@@ -158,38 +158,6 @@ test('the story it asks for never asks for another one (no loop)', () => {
   );
 });
 
-// A reel over 60 s or 100 MB is refused as a story by Instagram: the publish
-// skill cuts a story version and sends it in story_media.
-test('a story version in story_media replaces the first media', () => {
-  const story = instagramStoryFollowUp(
-    reel({ story_media: { id: 's1', path: 'https://cdn.test/reel-story.mp4' } })
-  );
-  assert.deepEqual(story?.media, [
-    { id: 's1', path: 'https://cdn.test/reel-story.mp4' },
-  ]);
-  assert.deepEqual(story?.settings, { post_type: 'story' });
-});
-
-test('a story_media without a path is ignored, the first media is used', () => {
-  for (const story_media of [{ id: 's1' }, { id: 's1', path: '' }, 'x', null]) {
-    assert.deepEqual(instagramStoryFollowUp(reel({ story_media }))?.media, [
-      { id: 'v1', path: 'https://cdn.test/reel.mp4' },
-    ]);
-  }
-});
-
-test('a trial reel with a story version still never asks for a story', () => {
-  assert.equal(
-    instagramStoryFollowUp(
-      reel({
-        is_trial_reel: true,
-        story_media: { id: 's1', path: 'https://cdn.test/reel-story.mp4' },
-      })
-    ),
-    undefined
-  );
-});
-
 test('a missing post, id or settings never throws', () => {
   assert.equal(instagramStoryFollowUp(undefined as any), undefined);
   assert.equal(instagramStoryFollowUp(null as any), undefined);

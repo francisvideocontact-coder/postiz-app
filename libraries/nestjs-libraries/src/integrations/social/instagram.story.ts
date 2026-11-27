@@ -40,13 +40,10 @@ export function instagramStoryFollowUp(
     return undefined;
   }
 
-  // a reel over 60 s or 100 MB is refused as a story by Instagram: the publish
-  // skill then cuts a story version and sends it in story_media. Otherwise the
-  // first media only: a story post with several media would publish one story
-  // per media.
-  const first = settings.story_media?.path
-    ? settings.story_media
-    : (post.media || []).find((m) => m?.path);
+  // the first media only: a story post with several media would publish one
+  // story per media (Instagram refuses a story video over 60 s or 100 MB: the
+  // publish skill asks for a story only below)
+  const first = (post.media || []).find((m) => m?.path);
   if (!first?.path) {
     return undefined;
   }
